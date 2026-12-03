@@ -1,0 +1,9 @@
+'use client';
+import {useState} from 'react';
+import {useApp} from '../../../../components/context';
+import {api} from '../../../../lib/api';
+import {day,usd} from '../../../../lib/catalog';
+import {Boundary,Empty,Badge,Table,useData,Dialog} from '../../../../components/ui';
+export default function MyBookings(){const [version,bump]=useState(0),[target,setTarget]=useState(null),[busy,setBusy]=useState(false),state=useData('/bookings/my',true,version),{notify}=useApp();
+ async function act(id,pay){setBusy(true);try{if(pay){const result=await api('/payments/create-checkout-session','POST',{bookingId:id});location.assign(result.url);}else{await api('/bookings/'+id+'/cancel','PATCH',{});setTarget(null);bump(v=>v+1);notify('Booking cancelled');}}catch(e){notify(e.message,true);}finally{setBusy(false);}}
+ return <><h1>My bookings</h1><Boundary state={state}>{rows=>rows.length?<Table rows={rows} columns={['Service','Technician','Preferred date','Base / final','Job','Payment','Actions']} render={r=>[<div><img className="thumb" src={r.serviceImage} alt=""/>{r.serviceTitle}</div>,r.technicianName,day(r.preferredDate),usd(r.basePrice)+' / '+usd(r.finalAmount),<Badge value={r.status}/>,<Badge value={r.paymentStatus}/>,r.status==='requested'?<button className="compact" onClick={()=>setTarget(r)}>Cancel</button>:r.status==='completed'&&r.paymentStatus==='unpaid'?<button className="button" disabled={busy} onClick={()=>act(r._id,true)}>Pay now</button>:'—']}/>:<Empty title="No bookings yet" text="Choose a service to request your first repair." href="/services" label="Browse services"/>}</Boundary>{target&&<Dialog title="Cancel this booking?" close={()=>setTarget(null)}><p>{target.serviceTitle}</p><div className="row"><button className="secondary" onClick={()=>setTarget(null)}>Keep booking</button><button className="danger" disabled={busy} onClick={()=>act(target._id,false)}>Confirm cancellation</button></div></Dialog>}</>}
