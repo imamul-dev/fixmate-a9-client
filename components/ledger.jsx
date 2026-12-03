@@ -1,0 +1,4 @@
+'use client';
+import {Boundary,Empty,Table,useData} from './ui';
+import {usd,day} from '../lib/catalog';
+export default function Ledger({admin=false}){const state=useData(admin?'/admin/payments':'/payments/my',true);return <section className="stack"><h1>{admin?'Transactions':'Payment history'}</h1><Boundary state={state}>{rows=><>{admin&&<div className="statBox">Total revenue<b>{usd(rows.reduce((sum,r)=>sum+r.amount,0))}</b></div>}{rows.length?<Table rows={rows} columns={[...(admin?['Customer']:[]),'Technician','Service','Amount','Transaction ID','Payment date']} render={r=>[...(admin?[r.customerName]:[]),r.technicianName,r.serviceTitle,usd(r.amount),r.transactionId,day(r.paidAt)]}/>:<Empty title="No payments yet" text="Completed payments will appear here." href={admin?'/dashboard/admin/bookings':'/dashboard/customer/bookings'} label="View bookings"/>}</>}</Boundary></section>}
